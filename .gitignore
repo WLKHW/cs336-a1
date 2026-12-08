@@ -163,7 +163,3 @@ cython_debug/
 *.zipdata/
 runs/
 wandb/
-*.pt
-*.pth
-*.npy
-*.npz
