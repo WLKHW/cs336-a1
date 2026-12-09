@@ -115,6 +115,10 @@ class Tokenizer:
 
         self.token_to_id: dict[bytes, int] = {v: k for k, v in self.vocab.items()}
 
+        self.merge_ranks: dict[tuple[bytes, bytes], int] = {
+            pair: i for i, pair in enumerate(self.merges)
+        }
+
         self.special_sorted = sorted(self.special_tokens, key=len, reverse=True)
 
         for st in self.special_tokens:
@@ -124,11 +128,26 @@ class Tokenizer:
                 self.vocab[new_id] = b
                 self.token_to_id[b] = new_id
 
+
     def _encode_pretoken(self, token_bytes: bytes) -> list[int]:
         tokens = [bytes([b]) for b in token_bytes]
-        for a, b in self.merges:
-            if len(tokens) == 1:
+        
+        while len(tokens) > 1:
+            min_rank = float('inf')
+            best_pair = None
+            
+            for i in range(len(tokens) - 1):
+                pair = (tokens[i], tokens[i + 1])
+                if pair in self.merge_ranks:
+                    rank = self.merge_ranks[pair]
+                    if rank < min_rank:
+                        min_rank = rank
+                        best_pair = pair
+            
+            if best_pair is None:
                 break
+                
+            a, b = best_pair
             merged = a + b
             new_tokens: list[bytes] = []
             i = 0
@@ -141,7 +160,10 @@ class Tokenizer:
                     new_tokens.append(tokens[i])
                     i += 1
             tokens = new_tokens
+
         return [self.token_to_id[t] for t in tokens]
+
+
 
     def encode(self, text: str) -> list[int]:
         ids: list[int] = []
